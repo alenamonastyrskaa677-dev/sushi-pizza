@@ -77,6 +77,14 @@ h2{font-size:23px;margin:0}
 .checkout input,.checkout select{display:block;width:100%;margin-top:6px;border:1px solid #e8dcd8;border-radius:11px;background:#fff;padding:12px;font:inherit;font-weight:400;min-height:44px}
 .submit-order{width:100%;border:0;border-radius:12px;background:var(--red);color:white;padding:14px;font-weight:800;margin-top:10px}
 .submit-order:disabled{opacity:.6;cursor:wait}.order-message{font-size:13px;line-height:1.5;margin:10px 0 0;color:var(--red)}
+.admin-entry{display:block;margin:14px auto 0;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700}
+.admin-wrap{max-width:980px;margin:20px auto;padding:0 15px 100px;display:none}
+.admin-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.admin-card input,.admin-card select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admin-actions button{border:0;border-radius:10px;background:var(--red);color:#fff;padding:10px 13px;font-weight:700}
+.order-meta{font-size:13px;color:var(--muted);line-height:1.55}
+.order-items{white-space:pre-line;font-size:14px;line-height:1.5;margin:10px 0}
 @media(min-width:650px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.food{height:175px}.card{padding:13px}.hero{padding-top:30px;padding-bottom:30px}.card h3{font-size:17px}}
 @media(max-width:390px){.info-strip{gap:6px}.info{padding:10px 5px}.info strong{font-size:12px}.info span{font-size:10px}.intro{align-items:flex-start;flex-direction:column}.search{width:100%}.food{height:118px}.food .emoji{font-size:60px}.card{padding:9px}.card h3{font-size:15px}.desc{font-size:11px}.price{font-size:17px}.add{padding:10px 9px;font-size:11px}}
 </style>
@@ -88,6 +96,7 @@ h2{font-size:23px;margin:0}
     <div class="brand"><h1>Суши и Пицца</h1><p>Роллы • Суши • Пицца • Фри</p></div>
   </div>
   <div class="hero-note">Выбирайте любимые блюда из нашего меню и добавляйте их в корзину.</div>
+  <button class="admin-entry" id="adminEntry" type="button">🔐 Вход для администратора</button>
 </header>
 
 <main>
@@ -114,6 +123,22 @@ h2{font-size:23px;margin:0}
     </div>
   </section>
 </main>
+
+
+<section class="admin-wrap" id="adminWrap">
+  <div class="panel-head"><h2>Панель администратора</h2><button class="close" id="adminClose" aria-label="Закрыть">×</button></div>
+  <div class="admin-card" id="adminLogin">
+    <h3>Вход администратора</h3>
+    <label>Электронная почта<input id="adminEmail" type="email" autocomplete="username" placeholder="Ваша почта"></label>
+    <label>Пароль<input id="adminPassword" type="password" autocomplete="current-password" placeholder="Пароль"></label>
+    <button id="adminLoginBtn" type="button">Войти</button>
+    <p class="order-message" id="adminMessage" role="status"></p>
+  </div>
+  <div id="adminDashboard" style="display:none">
+    <div class="admin-actions"><button id="refreshOrders" type="button">Обновить заказы</button><button id="adminLogout" type="button">Выйти</button></div>
+    <div id="ordersList"></div>
+  </div>
+</section>
 
 <div class="cartbar" id="cartbar"><button id="openCart">🛒 Корзина · <span id="cartCount">0</span> · <span id="cartSum">0</span> ₽</button></div>
 
@@ -254,6 +279,54 @@ $("submitOrder").addEventListener("click",async()=>{
   console.error(error);message.textContent="Не удалось отправить заказ. Проверьте подключение и попробуйте ещё раз.";
  }finally{button.disabled=false;button.textContent="Оформить заказ";}
 });
+
+// Административная панель: доступ контролируется Supabase Auth и RLS.
+const adminStatuses = ["Новый", "Принят", "Готовится", "Готов", "Выполнен", "Отменён"];
+const adminWrap = $("adminWrap");
+function showAdminMessage(text){ $("adminMessage").textContent=text; }
+function openAdmin(){ adminWrap.style.display="block"; adminWrap.scrollIntoView({behavior:"smooth"}); }
+$("adminEntry").addEventListener("click", openAdmin);
+$("adminClose").addEventListener("click", ()=>{adminWrap.style.display="none";});
+async function renderAdminState(){
+ const {data:{session}} = await supabaseClient.auth.getSession();
+ $("adminLogin").style.display=session?"none":"block";
+ $("adminDashboard").style.display=session?"block":"none";
+ if(session) await loadOrders();
+}
+$("adminLoginBtn").addEventListener("click", async()=>{
+ const email=$("adminEmail").value.trim(), password=$("adminPassword").value;
+ if(!email||!password){showAdminMessage("Введите почту и пароль.");return;}
+ $("adminLoginBtn").disabled=true;showAdminMessage("Выполняется вход…");
+ const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+ $("adminLoginBtn").disabled=false;
+ if(error){showAdminMessage("Не удалось войти. Проверьте почту и пароль.");return;}
+ showAdminMessage("");await renderAdminState();
+});
+$("adminLogout").addEventListener("click",async()=>{await supabaseClient.auth.signOut();$("ordersList").innerHTML="";await renderAdminState();});
+$("refreshOrders").addEventListener("click",loadOrders);
+async function loadOrders(){
+ const list=$("ordersList");list.innerHTML='<div class="admin-card">Загружаем заказы…</div>';
+ const {data,error}=await supabaseClient.from("orders").select("id,customer_name,phone,address,delivery_type,items,total,status,created_at").order("created_at",{ascending:false});
+ if(error){list.innerHTML='<div class="admin-card">Не удалось загрузить заказы. Проверьте права администратора.</div>';return;}
+ if(!data.length){list.innerHTML='<div class="admin-card">Пока заказов нет.</div>';return;}
+ list.innerHTML=data.map(o=>{
+  const items=Array.isArray(o.items)?o.items.map(i=>`${i.name} × ${i.qty} — ${i.price*i.qty} ₽`).join("\n"):"";
+  const date=new Date(o.created_at).toLocaleString("ru-RU");
+  const options=adminStatuses.map(st=>`<option value="${st}" ${st===o.status?"selected":""}>${st}</option>`).join("");
+  return `<article class="admin-card"><h3>Заказ №${o.id} · ${o.total} ₽</h3><div class="order-meta">${date}<br>Клиент: ${escapeHtml(o.customer_name)}<br>Телефон: ${escapeHtml(o.phone)}<br>${o.delivery_type==="delivery"?"Доставка: "+escapeHtml(o.address||""):"Самовывоз"}</div><div class="order-items">${escapeHtml(items)}</div><label>Статус<select data-status-id="${o.id}">${options}</select></label><div class="admin-actions"><button type="button" data-save-status="${o.id}">Сохранить статус</button></div></article>`;
+ }).join("");
+}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("ordersList").addEventListener("click",async e=>{
+ const btn=e.target.closest("[data-save-status]");if(!btn)return;
+ const id=btn.dataset.saveStatus, status=$("ordersList").querySelector(`[data-status-id="${id}"]`).value;
+ btn.disabled=true;btn.textContent="Сохраняем…";
+ const {error}=await supabaseClient.from("orders").update({status}).eq("id",id);
+ if(error){btn.textContent="Ошибка — повторить";btn.disabled=false;return;}
+ btn.textContent="Сохранено ✓";setTimeout(loadOrders,700);
+});
+supabaseClient.auth.onAuthStateChange(()=>{renderAdminState();});
+
 $("deliveryType").dispatchEvent(new Event("change"));
 renderCategories();renderProducts();renderCart();
 </script>
