@@ -71,6 +71,12 @@ h2{font-size:23px;margin:0}
 .qty button{border:0;border-radius:8px;background:#f6e8e5;color:var(--red);width:29px;height:29px;font-weight:bold}
 .total{display:flex;justify-content:space-between;font-size:19px;font-weight:800;padding:16px 2px}
 .form-note{font-size:12px;color:var(--muted);line-height:1.5}
+.checkout{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:12px}
+.checkout h3{margin:0 0 12px;font-size:18px}
+.checkout label{display:block;font-size:13px;font-weight:700;margin:10px 0;color:#453737}
+.checkout input,.checkout select{display:block;width:100%;margin-top:6px;border:1px solid #e8dcd8;border-radius:11px;background:#fff;padding:12px;font:inherit;font-weight:400;min-height:44px}
+.submit-order{width:100%;border:0;border-radius:12px;background:var(--red);color:white;padding:14px;font-weight:800;margin-top:10px}
+.submit-order:disabled{opacity:.6;cursor:wait}.order-message{font-size:13px;line-height:1.5;margin:10px 0 0;color:var(--red)}
 @media(min-width:650px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.food{height:175px}.card{padding:13px}.hero{padding-top:30px;padding-bottom:30px}.card h3{font-size:17px}}
 @media(max-width:390px){.info-strip{gap:6px}.info{padding:10px 5px}.info strong{font-size:12px}.info span{font-size:10px}.intro{align-items:flex-start;flex-direction:column}.search{width:100%}.food{height:118px}.food .emoji{font-size:60px}.card{padding:9px}.card h3{font-size:15px}.desc{font-size:11px}.price{font-size:17px}.add{padding:10px 9px;font-size:11px}}
 </style>
@@ -116,11 +122,24 @@ h2{font-size:23px;margin:0}
     <div class="panel-head"><h2>Ваша корзина</h2><button class="close" id="closeCart" aria-label="Закрыть">×</button></div>
     <div id="cartItems"></div>
     <div class="total"><span>Итого</span><span id="totalValue">0 ₽</span></div>
-    <p class="form-note">Состав заказа можно проверить здесь. Отправка заказа в MAX и Telegram пока не подключена.</p>
+    <p class="form-note">Проверьте состав заказа и заполните данные для оформления. Заказ сохранится в системе.</p>
+    <div id="checkout" class="checkout">
+      <h3>Оформление заказа</h3>
+      <label>Ваше имя<input id="customerName" type="text" autocomplete="name" placeholder="Как к вам обращаться" required></label>
+      <label>Телефон<input id="customerPhone" type="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__" required></label>
+      <label>Получение заказа<select id="deliveryType"><option value="delivery">Доставка</option><option value="pickup">Самовывоз</option></select></label>
+      <label id="addressLabel">Адрес доставки<input id="customerAddress" type="text" autocomplete="street-address" placeholder="Улица, дом, квартира"></label>
+      <button id="submitOrder" class="submit-order" type="button">Оформить заказ</button>
+      <p id="orderMessage" class="order-message" role="status" aria-live="polite"></p>
+    </div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://ylwsxuaxfecizxdynard.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4rX1_5wIB8hESehwvfAlTA_x_JzmbbH";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const products = [
  {name:"Филадельфия с лососем",cat:"Роллы",weight:"370 г",price:850,desc:"Рис, сыр Буко, огурец, лосось",emoji:"🍣",image:"roll_01_philadelphia_salmon.jpg"},
  {name:"Филадельфия с угрём",cat:"Роллы",weight:"350 г",price:850,desc:"Рис, сыр Буко, огурец, угорь, соус унаги, кунжут",emoji:"🍣",image:"roll_02_philadelphia_eel.jpg"},
@@ -206,6 +225,36 @@ $("search").addEventListener("input",renderProducts);
 $("openCart").addEventListener("click",()=>$("overlay").classList.add("open"));
 $("closeCart").addEventListener("click",()=>$("overlay").classList.remove("open"));
 $("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))$("overlay").classList.remove("open")});
+$("deliveryType").addEventListener("change",()=>{
+ const isDelivery=$("deliveryType").value==="delivery";
+ $("addressLabel").style.display=isDelivery?"block":"none";
+ $("customerAddress").required=isDelivery;
+});
+$("submitOrder").addEventListener("click",async()=>{
+ const message=$("orderMessage"),button=$("submitOrder");
+ const customerName=$("customerName").value.trim();
+ const phone=$("customerPhone").value.trim();
+ const deliveryType=$("deliveryType").value;
+ const address=$("customerAddress").value.trim();
+ if(!cart.length){message.textContent="Сначала добавьте блюда в корзину.";return;}
+ if(!customerName||!phone||(deliveryType==="delivery"&&!address)){message.textContent="Заполните имя, телефон и адрес доставки.";return;}
+ const items=cart.map(x=>({name:x.name,qty:x.qty,price:x.price,weight:x.weight||""}));
+ const total=cart.reduce((sum,x)=>sum+x.qty*x.price,0);
+ button.disabled=true;button.textContent="Отправляем заказ…";message.textContent="";
+ try{
+  const {error}=await supabaseClient.from("orders").insert({
+   customer_name:customerName,phone,address:deliveryType==="delivery"?address:null,
+   delivery_type:deliveryType,items,total
+  });
+  if(error)throw error;
+  cart=[];renderCart();
+  message.textContent="Заказ отправлен и сохранён. Мы свяжемся с вами по телефону.";
+  $("customerName").value="";$("customerPhone").value="";$("customerAddress").value="";
+ }catch(error){
+  console.error(error);message.textContent="Не удалось отправить заказ. Проверьте подключение и попробуйте ещё раз.";
+ }finally{button.disabled=false;button.textContent="Оформить заказ";}
+});
+$("deliveryType").dispatchEvent(new Event("change"));
 renderCategories();renderProducts();renderCart();
 </script>
 </body>
