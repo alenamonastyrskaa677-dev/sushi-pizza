@@ -36,17 +36,20 @@ h2{font-size:23px;margin:0}
 .categories button.active,.categories button:hover{background:var(--red);border-color:var(--red);color:white}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin:5px 0 13px}
 .section-head small{color:var(--muted)}
-.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.card{background:white;border:1px solid #f0e8e4;border-radius:19px;padding:11px;box-shadow:0 4px 16px rgba(50,20,20,.035);display:flex;flex-direction:column;min-width:0}
-.food{height:142px;border-radius:14px;background:linear-gradient(145deg,#faeeeb,#f3dfda);display:grid;place-items:center;position:relative;overflow:hidden}
-.food .emoji{font-size:67px;filter:drop-shadow(0 7px 5px rgba(50,20,20,.13))}
-.food:after{content:"";position:absolute;inset:auto 10% 10px;height:10px;border-radius:50%;background:rgba(70,30,30,.08);filter:blur(7px)}
-.card h3{font-size:16px;line-height:1.25;margin:12px 1px 6px}
-.desc{font-size:12px;color:var(--muted);line-height:1.45;min-height:34px}
-.weight{font-size:12px;color:#9a8580;margin:9px 1px 6px}
-.bottom{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto}
+ .products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--white);border:1px solid #f0e4e1;border-radius:21px;padding:10px;box-shadow:0 7px 22px rgba(95,25,30,.055);display:flex;flex-direction:column;min-width:0;position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s}
+.card:active{transform:scale(.985)}
+.food{height:142px;border-radius:16px;background:radial-gradient(circle at 50% 42%,#fff 0 25%,transparent 26%),linear-gradient(145deg,#fff3f1,#f8e4e1);display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid #f7e9e6}
+.food:before{content:"";position:absolute;width:118px;height:118px;border:1px solid rgba(173,23,38,.09);border-radius:50%;box-shadow:0 0 0 12px rgba(173,23,38,.025),0 0 0 24px rgba(173,23,38,.02)}
+.food-img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}.food .emoji{font-size:70px;filter:drop-shadow(0 8px 7px rgba(50,20,20,.16));position:relative;z-index:1}
+.food:after{content:"";position:absolute;inset:auto 15% 11px;height:10px;border-radius:50%;background:rgba(70,30,30,.10);filter:blur(7px)}
+.card h3{font-size:16px;line-height:1.25;margin:12px 2px 6px;min-height:40px}
+.desc{font-size:12px;color:var(--muted);line-height:1.45;min-height:42px}
+.weight{display:inline-flex;align-self:flex-start;font-size:11px;font-weight:700;color:var(--red);background:#fff1ef;border:1px solid #f6dfdc;border-radius:20px;padding:5px 9px;margin:10px 1px 9px}
+.bottom{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;padding-top:9px;border-top:1px solid #f5eeeb}
 .price{font-weight:800;color:var(--red);font-size:19px;white-space:nowrap}
-.add{border:0;border-radius:12px;background:var(--red);color:white;padding:10px 12px;font-weight:700;font-size:13px}
+.add{border:0;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--red2));color:white;padding:11px 12px;font-weight:700;font-size:12px;box-shadow:0 4px 10px rgba(173,23,38,.16)}
+.add:active{transform:scale(.97)}
 .add:active{transform:scale(.97)}
 .empty{grid-column:1/-1;background:white;border:1px dashed #e6d6d1;border-radius:16px;padding:28px;text-align:center;color:var(--muted);line-height:1.5}
 .footer{margin-top:27px;background:#211d1d;color:white;border-radius:20px;padding:20px}
@@ -68,8 +71,8 @@ h2{font-size:23px;margin:0}
 .qty button{border:0;border-radius:8px;background:#f6e8e5;color:var(--red);width:29px;height:29px;font-weight:bold}
 .total{display:flex;justify-content:space-between;font-size:19px;font-weight:800;padding:16px 2px}
 .form-note{font-size:12px;color:var(--muted);line-height:1.5}
-@media(min-width:650px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.food{height:165px}.card{padding:13px}.hero{padding-top:30px;padding-bottom:30px}}
-@media(max-width:390px){.info-strip{gap:6px}.info{padding:10px 5px}.info strong{font-size:12px}.info span{font-size:10px}.intro{align-items:flex-start;flex-direction:column}.search{width:100%}.food{height:115px}}
+@media(min-width:650px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.food{height:175px}.card{padding:13px}.hero{padding-top:30px;padding-bottom:30px}.card h3{font-size:17px}}
+@media(max-width:390px){.info-strip{gap:6px}.info{padding:10px 5px}.info strong{font-size:12px}.info span{font-size:10px}.intro{align-items:flex-start;flex-direction:column}.search{width:100%}.food{height:118px}.food .emoji{font-size:60px}.card{padding:9px}.card h3{font-size:15px}.desc{font-size:11px}.price{font-size:17px}.add{padding:10px 9px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -119,22 +122,22 @@ h2{font-size:23px;margin:0}
 
 <script>
 const products = [
- {name:"Филадельфия с лососем",cat:"Роллы",weight:"370 г",price:850,desc:"Рис, сыр Буко, огурец, лосось",emoji:"🍣"},
- {name:"Филадельфия с угрём",cat:"Роллы",weight:"350 г",price:850,desc:"Рис, сыр Буко, огурец, угорь, соус унаги, кунжут",emoji:"🍣"},
- {name:"Красный дракон",cat:"Роллы",weight:"380 г",price:1100,desc:"Рис, икра тобико, крабовое мясо, японский майонез, авокадо, угорь, лосось, икра тобико оранжевая",emoji:"🍣"},
- {name:"Калифорния с угрём",cat:"Роллы",weight:"300 г",price:800,desc:"Рис, японский майонез, огурец, авокадо, угорь, икра тобико, соус унаги",emoji:"🍣"},
- {name:"Ролл Канада",cat:"Роллы",weight:"370 г",price:820,desc:"Рис, угорь, авокадо, японский майонез, креветка, лосось, икра форели",emoji:"🍣"},
- {name:"Унаги Урамаки",cat:"Роллы",weight:"370 г",price:750,desc:"Рис, сыр Буко, огурец, авокадо, угорь, соус унаги, кунжут",emoji:"🍣"},
- {name:"Калифорния с лососем",cat:"Роллы",weight:"370 г",price:900,desc:"Рис, японский майонез, огурец, авокадо, лосось, икра тобико",emoji:"🍣"},
- {name:"Калифорния с креветкой",cat:"Роллы",weight:"290 г",price:770,desc:"Рис, японский майонез, огурец, авокадо, креветка, икра тобико, соус унаги",emoji:"🍤"},
- {name:"Фирменный с креветкой",cat:"Роллы",weight:"310 г",price:850,desc:"Рис, сыр Буко, авокадо, креветка, икра тобико, соус унаги",emoji:"🍤"},
- {name:"Фирменный с угрём",cat:"Роллы",weight:"310 г",price:1050,desc:"Рис, сыр Буко, авокадо, угорь, икра тобико, соус унаги",emoji:"🍣"},
- {name:"Фирменный с лососем",cat:"Роллы",weight:"310 г",price:1050,desc:"Рис, сыр Буко, авокадо, лосось, икра тобико, соус унаги",emoji:"🍣"},
- {name:"Ролл Токио",cat:"Роллы",weight:"300 г",price:1110,desc:"Рис, сыр Буко, огурец, угорь, кунжут, соус унаги",emoji:"🍣"},
- {name:"Тёплый с креветкой",cat:"Тёплые роллы",weight:"320 г",price:900,desc:"Рис, сыр Буко, креветка, огурец, икра тобико красная, сыр темпура",emoji:"🍤"},
- {name:"Тёплый с лососем",cat:"Тёплые роллы",weight:"320 г",price:900,desc:"Рис, сыр Буко, лосось, авокадо, огурец, икра тобико красная, сыр темпура",emoji:"🍣"},
- {name:"Тёплый с угрём",cat:"Тёплые роллы",weight:"320 г",price:1100,desc:"Рис, сыр Буко, угорь, огурец, икра тобико красная, соус унаги, кунжут, сыр темпура",emoji:"🍣"},
- {name:"Тёплый Бонито",cat:"Тёплые роллы",weight:"380 г",price:750,desc:"Рис, сыр Буко, лосось, лосось жареный, креветка темпура, сухари панко",emoji:"🍤"},
+ {name:"Филадельфия с лососем",cat:"Роллы",weight:"370 г",price:850,desc:"Рис, сыр Буко, огурец, лосось",emoji:"🍣",image:"roll_01_philadelphia_salmon.jpg"},
+ {name:"Филадельфия с угрём",cat:"Роллы",weight:"350 г",price:850,desc:"Рис, сыр Буко, огурец, угорь, соус унаги, кунжут",emoji:"🍣",image:"roll_02_philadelphia_eel.jpg"},
+ {name:"Красный дракон",cat:"Роллы",weight:"380 г",price:1100,desc:"Рис, икра тобико, крабовое мясо, японский майонез, авокадо, угорь, лосось, икра тобико оранжевая",emoji:"🍣",image:"roll_03_red_dragon.jpg"},
+ {name:"Калифорния с угрём",cat:"Роллы",weight:"300 г",price:800,desc:"Рис, японский майонез, огурец, авокадо, угорь, икра тобико, соус унаги",emoji:"🍣",image:"roll_04_california_eel.jpg"},
+ {name:"Ролл Канада",cat:"Роллы",weight:"370 г",price:820,desc:"Рис, угорь, авокадо, японский майонез, креветка, лосось, икра форели",emoji:"🍣",image:"roll_05_canada.jpg"},
+ {name:"Унаги Урамаки",cat:"Роллы",weight:"370 г",price:750,desc:"Рис, сыр Буко, огурец, авокадо, угорь, соус унаги, кунжут",emoji:"🍣",image:"roll_06_unagi_uramaki.jpg"},
+ {name:"Калифорния с лососем",cat:"Роллы",weight:"370 г",price:900,desc:"Рис, японский майонез, огурец, авокадо, лосось, икра тобико",emoji:"🍣",image:"roll_07_california_salmon.jpg"},
+ {name:"Калифорния с креветкой",cat:"Роллы",weight:"290 г",price:770,desc:"Рис, японский майонез, огурец, авокадо, креветка, икра тобико, соус унаги",emoji:"🍤",image:"roll_08_california_shrimp.jpg"},
+ {name:"Фирменный с креветкой",cat:"Роллы",weight:"310 г",price:850,desc:"Рис, сыр Буко, авокадо, креветка, икра тобико, соус унаги",emoji:"🍤",image:"roll_09_signature_shrimp.jpg"},
+ {name:"Фирменный с угрём",cat:"Роллы",weight:"310 г",price:1050,desc:"Рис, сыр Буко, авокадо, угорь, икра тобико, соус унаги",emoji:"🍣",image:"roll_10_signature_eel.jpg"},
+ {name:"Фирменный с лососем",cat:"Роллы",weight:"310 г",price:1050,desc:"Рис, сыр Буко, авокадо, лосось, икра тобико, соус унаги",emoji:"🍣",image:"roll_11_signature_salmon.jpg"},
+ {name:"Ролл Токио",cat:"Роллы",weight:"300 г",price:1110,desc:"Рис, сыр Буко, огурец, угорь, кунжут, соус унаги",emoji:"🍣",image:"roll_12_tokyo.jpg"},
+ {name:"Тёплый с креветкой",cat:"Тёплые роллы",weight:"320 г",price:900,desc:"Рис, сыр Буко, креветка, огурец, икра тобико красная, сыр темпура",emoji:"🍤",image:"roll_13_warm_shrimp.jpg"},
+ {name:"Тёплый с лососем",cat:"Тёплые роллы",weight:"320 г",price:900,desc:"Рис, сыр Буко, лосось, авокадо, огурец, икра тобико красная, сыр темпура",emoji:"🍣",image:"roll_14_warm_salmon.jpg"},
+ {name:"Тёплый с угрём",cat:"Тёплые роллы",weight:"320 г",price:1100,desc:"Рис, сыр Буко, угорь, огурец, икра тобико красная, соус унаги, кунжут, сыр темпура",emoji:"🍣",image:"roll_15_warm_eel.jpg"},
+ {name:"Тёплый Бонито",cat:"Тёплые роллы",weight:"380 г",price:750,desc:"Рис, сыр Буко, лосось, лосось жареный, креветка темпура, сухари панко",emoji:"🍤",image:"roll_16_warm_bonito.jpg"},
  {name:"Маки с лососем",cat:"Маки",weight:"120 г",price:400,desc:"Рис, лосось",emoji:"🍣"},
  {name:"Маки с огурцом",cat:"Маки",weight:"120 г",price:300,desc:"Рис, огурец",emoji:"🥒"},
  {name:"Маки с авокадо",cat:"Маки",weight:"120 г",price:300,desc:"Рис, авокадо",emoji:"🥑"},
@@ -183,7 +186,7 @@ function renderProducts(){
  $("countLabel").textContent=list.length?`${list.length} позиций`:"";
  $("products").innerHTML=list.length?list.map(p=>`
   <article class="card">
-   <div class="food"><span class="emoji">${p.emoji}</span></div>
+   <div class="food">${p.image?`<img class="food-img" src="${p.image}" alt="${p.name}" loading="lazy">`:`<span class="emoji">${p.emoji}</span>`}</div>
    <h3>${p.name}</h3><div class="desc">${p.desc}</div>
    <div class="weight">${p.weight}</div>
    <div class="bottom"><span class="price">${p.price} ₽</span><button class="add" type="button" data-add="${p.name}">＋ Добавить</button></div>
