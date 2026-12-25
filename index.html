@@ -83,6 +83,10 @@ h2{font-size:23px;margin:0}
 .admin-card input,.admin-card select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px}
 .admin-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .admin-actions button{border:0;border-radius:10px;background:var(--red);color:#fff;padding:10px 13px;font-weight:700}
+.admin-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.admin-tools button{border:0;border-radius:10px;background:#302727;color:#fff;padding:11px 13px;font-weight:700}
+.admin-tools button.enabled{background:#287a45}
+#autoRefreshNote{font-size:12px;color:var(--muted);margin:0 0 10px}
 .order-meta{font-size:13px;color:var(--muted);line-height:1.55}
 .order-items{white-space:pre-line;font-size:14px;line-height:1.5;margin:10px 0}
 @media(min-width:650px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.food{height:175px}.card{padding:13px}.hero{padding-top:30px;padding-bottom:30px}.card h3{font-size:17px}}
@@ -135,7 +139,8 @@ h2{font-size:23px;margin:0}
     <p class="order-message" id="adminMessage" role="status"></p>
   </div>
   <div id="adminDashboard" style="display:none">
-    <div class="admin-actions"><button id="refreshOrders" type="button">Обновить заказы</button><button id="adminLogout" type="button">Выйти</button></div>
+    <div class="admin-tools"><button id="soundToggle" type="button">🔔 Включить звук</button><button id="refreshOrders" type="button">↻ Обновить сейчас</button><button id="adminLogout" type="button">Выйти</button></div>
+    <p id="autoRefreshNote">Автообновление каждые 15 секунд включается автоматически, пока открыта панель.</p>
     <div id="ordersList"></div>
   </div>
 </section>
@@ -287,11 +292,61 @@ function showAdminMessage(text){ $("adminMessage").textContent=text; }
 function openAdmin(){ adminWrap.style.display="block"; adminWrap.scrollIntoView({behavior:"smooth"}); }
 $("adminEntry").addEventListener("click", openAdmin);
 $("adminClose").addEventListener("click", ()=>{adminWrap.style.display="none";});
+let adminRefreshTimer = null;
+let knownOrderIds = null;
+let soundEnabled = false;
+let audioContext = null;
+let isLoadingOrders = false;
+
+function startAdminAutoRefresh(){
+ if(adminRefreshTimer) clearInterval(adminRefreshTimer);
+ adminRefreshTimer = setInterval(()=>{
+  if($("adminDashboard").style.display !== "none" && document.visibilityState === "visible") loadOrders({silent:true});
+ },15000);
+}
+function stopAdminAutoRefresh(){
+ if(adminRefreshTimer){clearInterval(adminRefreshTimer);adminRefreshTimer=null;}
+}
+function playNewOrderSound(){
+ if(!soundEnabled || !audioContext) return;
+ try{
+  const now=audioContext.currentTime;
+  [0,0.22].forEach((offset)=>{
+   const osc=audioContext.createOscillator();
+   const gain=audioContext.createGain();
+   osc.type="sine";osc.frequency.value=880;
+   gain.gain.setValueAtTime(0.0001,now+offset);
+   gain.gain.exponentialRampToValueAtTime(0.18,now+offset+0.025);
+   gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.16);
+   osc.connect(gain);gain.connect(audioContext.destination);
+   osc.start(now+offset);osc.stop(now+offset+0.18);
+  });
+ }catch(e){console.warn("Не удалось воспроизвести сигнал",e);}
+}
+$("soundToggle").addEventListener("click",async()=>{
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx){$("soundToggle").textContent="Звук не поддерживается";return;}
+  if(!audioContext) audioContext=new AudioCtx();
+  if(audioContext.state==="suspended") await audioContext.resume();
+  soundEnabled=!soundEnabled;
+  $("soundToggle").textContent=soundEnabled?"🔔 Звук включён":"🔕 Включить звук";
+  $("soundToggle").classList.toggle("enabled",soundEnabled);
+  if(soundEnabled) playNewOrderSound();
+ }catch(e){$("soundToggle").textContent="Не удалось включить звук";}
+});
+
 async function renderAdminState(){
  const {data:{session}} = await supabaseClient.auth.getSession();
  $("adminLogin").style.display=session?"none":"block";
  $("adminDashboard").style.display=session?"block":"none";
- if(session) await loadOrders();
+ if(session){
+  knownOrderIds=null;
+  await loadOrders({silent:false});
+  startAdminAutoRefresh();
+ }else{
+  stopAdminAutoRefresh();knownOrderIds=null;
+ }
 }
 $("adminLoginBtn").addEventListener("click", async()=>{
  const email=$("adminEmail").value.trim(), password=$("adminPassword").value;
@@ -302,12 +357,22 @@ $("adminLoginBtn").addEventListener("click", async()=>{
  if(error){showAdminMessage("Не удалось войти. Проверьте почту и пароль.");return;}
  showAdminMessage("");await renderAdminState();
 });
-$("adminLogout").addEventListener("click",async()=>{await supabaseClient.auth.signOut();$("ordersList").innerHTML="";await renderAdminState();});
-$("refreshOrders").addEventListener("click",loadOrders);
-async function loadOrders(){
- const list=$("ordersList");list.innerHTML='<div class="admin-card">Загружаем заказы…</div>';
+$("adminLogout").addEventListener("click",async()=>{stopAdminAutoRefresh();knownOrderIds=null;await supabaseClient.auth.signOut();$("ordersList").innerHTML="";await renderAdminState();});
+$("refreshOrders").addEventListener("click",()=>loadOrders({silent:false}));
+async function loadOrders({silent=false}={}){
+ if(isLoadingOrders) return;
+ isLoadingOrders=true;
+ const list=$("ordersList");
+ if(!silent) list.innerHTML='<div class="admin-card">Загружаем заказы…</div>';
  const {data,error}=await supabaseClient.from("orders").select("id,customer_name,phone,address,delivery_type,items,total,status,created_at").order("created_at",{ascending:false});
- if(error){list.innerHTML='<div class="admin-card">Не удалось загрузить заказы. Проверьте права администратора.</div>';return;}
+ isLoadingOrders=false;
+ if(error){if(!silent)list.innerHTML='<div class="admin-card">Не удалось загрузить заказы. Проверьте права администратора.</div>';return;}
+ const ids=new Set((data||[]).map(o=>String(o.id)));
+ if(knownOrderIds!==null){
+  const hasNew=[...ids].some(id=>!knownOrderIds.has(id));
+  if(hasNew){playNewOrderSound();if(soundEnabled && "vibrate" in navigator) navigator.vibrate([180,80,180]);}
+ }
+ knownOrderIds=ids;
  if(!data.length){list.innerHTML='<div class="admin-card">Пока заказов нет.</div>';return;}
  list.innerHTML=data.map(o=>{
   const items=Array.isArray(o.items)?o.items.map(i=>`${i.name} × ${i.qty} — ${i.price*i.qty} ₽`).join("\n"):"";
@@ -326,6 +391,7 @@ $("ordersList").addEventListener("click",async e=>{
  btn.textContent="Сохранено ✓";setTimeout(loadOrders,700);
 });
 supabaseClient.auth.onAuthStateChange(()=>{renderAdminState();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible" && $("adminDashboard").style.display!=="none") loadOrders({silent:true});});
 
 $("deliveryType").dispatchEvent(new Event("change"));
 renderCategories();renderProducts();renderCart();
