@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b51f2b">
+<title>Суши и Пицца</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8f5;color:#292323;font-family:Arial,sans-serif}
+header{background:#b51f2b;color:white;padding:22px 18px;border-radius:0 0 22px 22px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:55px;height:55px;border-radius:14px;background:white;color:#b51f2b;display:grid;place-items:center;font-size:27px}
+h1{font-size:23px;margin:0}
+header p{font-size:13px;margin:7px 0 0;opacity:.9}
+main{padding:18px 15px 100px;max-width:650px;margin:auto}
+h2{font-size:21px}
+.categories{display:flex;gap:8px;overflow-x:auto;padding:5px 0 15px}
+.categories button{border:1px solid #eadbd7;background:white;border-radius:22px;padding:11px 16px;white-space:nowrap;color:#443333}
+.categories button.active{background:#b51f2b;color:white}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;border-radius:17px;padding:13px;box-shadow:0 3px 14px #3920200c}
+.food{height:105px;border-radius:12px;background:#f7e9e5;display:grid;place-items:center;font-size:53px}
+.card h3{font-size:15px;margin:12px 0 6px}
+.desc{font-size:12px;color:#817777;min-height:32px;line-height:1.4}
+.weight{font-size:12px;color:#8a7777;margin:8px 0}
+.price{font-weight:bold;color:#a91e2a;font-size:17px}
+.add{width:100%;margin-top:10px;border:0;border-radius:12px;background:#b51f2b;color:white;padding:11px;font-weight:bold}
+.cartbar{position:fixed;bottom:0;left:0;right:0;background:white;padding:12px 16px;box-shadow:0 -3px 15px #0001}
+.cartbar button{width:100%;padding:15px;border:0;border-radius:14px;background:#b51f2b;color:white;font-size:16px;font-weight:bold}
+.empty{color:#887b7b;text-align:center;padding:30px}
+#cart{display:none}
+.cartitem{display:flex;justify-content:space-between;align-items:center;background:white;border-radius:12px;padding:13px;margin:9px 0}
+.cartitem button{border:0;background:#f5e5e5;color:#a51d29;border-radius:8px;padding:7px 10px}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #e5d7d2;border-radius:10px;font-size:15px}
+label{font-size:13px;font-weight:bold}
+.primary{width:100%;padding:14px;background:#b51f2b;color:white;border:0;border-radius:12px;font-size:16px}
+.back{border:0;background:none;color:#b51f2b;font-size:15px;padding:8px 0}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <div class="logo">🍣</div>
+  <div><h1>Суши и Пицца</h1><p>Вкусно. Свежо. С любовью.</p></div>
+ </div>
+</header>
+<main>
+ <section id="menu">
+  <h2>Что будем заказывать?</h2>
+  <div class="categories" id="categories"></div>
+  <div class="products" id="products"></div>
+ </section>
+ <section id="cart">
+  <button class="back" onclick="showMenu()">← Вернуться в меню</button>
+  <h2>Ваша корзина</h2>
+  <div id="cartitems"></div>
+  <h3 id="total"></h3>
+  <h2>Оформление заказа</h2>
+  <form id="orderform">
+   <label>Ваше имя</label>
+   <input required name="name" placeholder="Как к вам обращаться?">
+   <label>Телефон</label>
+   <input required name="phone" type="tel" placeholder="+7">
+   <label>Получение заказа</label>
+   <select name="delivery" id="delivery" onchange="toggleAddress()">
+    <option>Доставка</option>
+    <option>Самовывоз</option>
+   </select>
+   <div id="addressbox">
+    <label>Адрес доставки</label>
+    <input name="address" placeholder="Улица, дом, квартира">
+   </div>
+   <button class="primary" type="submit">Подтвердить заказ</button>
+  </form>
+  <p style="font-size:12px;color:#887b7b">Пока это демонстрационная форма. Подключим отправку заказа заведению на следующем этапе.</p>
+ </section>
+</main>
+<div class="cartbar" id="cartbar">
+ <button onclick="showCart()">🛒 Корзина · <span id="count">0</span> · <span id="sum">0</span> ₽</button>
+</div>
+<script>
+const products=[
+{name:"Филадельфия с лососем",cat:"Роллы",weight:"350 г",price:850,desc:"Рис, сыр Буко, огурец, лосось",emoji:"🍣"},
+{name:"Красный дракон",cat:"Роллы",weight:"380 г",price:1100,desc:"Угорь, лосось, авокадо, тобико",emoji:"🍣"},
+{name:"Калифорния с лососем",cat:"Роллы",weight:"370 г",price:900,desc:"Лосось, авокадо, огурец, тобико",emoji:"🍣"},
+{name:"Филадельфия с угрём",cat:"Роллы",weight:"350 г",price:850,desc:"Угорь, сыр Буко, огурец, унаги",emoji:"🍣"},
+{name:"Мясная",cat:"Пицца",weight:"33 см",price:900,desc:"Бекон, курица, лук, колбаски, моцарелла",emoji:"🍕"},
+{name:"Пеперони",cat:"Пицца",weight:"33 см",price:650,desc:"Чоризо, моцарелла, томатный соус",emoji:"🍕"},
+{name:"Барбекю",cat:"Пицца",weight:"33 см",price:800,desc:"Чеддер, ветчина, курица, соус BBQ",emoji:"🍕"},
+{name:"Чикен",cat:"Пицца",weight:"33 см",price:650,desc:"Курица, моцарелла, грибы, перец",emoji:"🍕"}
+];
+let category="Все",cart=[];
+const cats=["Все","Роллы","Пицца","Сеты","Закуски","Напитки"];
+function renderCats(){
+ document.getElementById("categories").innerHTML=cats.map(c=>`<button class="${c===category?'active':''}" onclick="setCategory('${c}')">${c}</button>`).join("");
+}
+function renderProducts(){
+ const list=products.filter(p=>category==="Все"||p.cat===category);
+ document.getElementById("products").innerHTML=list.length?list.map((p)=>`
+ <article class="card">
+ <div class="food">${p.emoji}</div><h3>${p.name}</h3>
+ <div class="desc">${p.desc}</div><div class="weight">${p.weight}</div>
+ <div class="price">${p.price} ₽</div>
+ <button class="add" onclick="addItem('${p.name}')">＋ Добавить</button>
+ </article>`).join(""):'<div class="empty">Скоро добавим блюда в этот раздел.</div>';
+}
+function setCategory(c){category=c;renderCats();renderProducts()}
+function addItem(name){let item=cart.find(x=>x.name===name);if(item)item.qty++;else cart.push({name,qty:1,price:products.find(p=>p.name===name).price});updateCart()}
+function updateCart(){
+ let count=cart.reduce((s,x)=>s+x.qty,0),sum=cart.reduce((s,x)=>s+x.qty*x.price,0);
+ document.getElementById("count").textContent=count;
+ document.getElementById("sum").textContent=sum;
+ document.getElementById("cartitems").innerHTML=cart.length?cart.map(x=>`<div class="cartitem"><div><b>${x.name}</b><br>${x.price} ₽ × ${x.qty}</div><div><button onclick="changeQty('${x.name}',-1)">−</button> <button onclick="changeQty('${x.name}',1)">＋</button></div></div>`).join(""):'<p class="empty">Корзина пока пуста</p>';
+ document.getElementById("total").textContent="Итого: "+sum+" ₽";
+}
+function changeQty(name,n){let x=cart.find(i=>i.name===name);x.qty+=n;if(x.qty<=0)cart=cart.filter(i=>i!==x);updateCart()}
+function showCart(){document.getElementById("menu").style.display="none";document.getElementById("cart").style.display="block";document.getElementById("cartbar").style.display="none";updateCart()}
+function showMenu(){document.getElementById("menu").style.display="block";document.getElementById("cart").style.display="none";document.getElementById("cartbar").style.display="block"}
+function toggleAddress(){document.getElementById("addressbox").style.display=document.getElementById("delivery").value==="Доставка"?"block":"none"}
+document.getElementById("orderform").addEventListener("submit",e=>{
+ e.preventDefault();
+ if(!cart.length){alert("Добавьте блюда в корзину.");return}
+ alert("Форма заказа готова! На следующем этапе подключим отправку заказа в ресторан.");
+});
+renderCats();renderProducts();updateCart();
+</script>
+</body>
+</html>
