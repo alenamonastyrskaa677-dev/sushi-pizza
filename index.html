@@ -74,7 +74,7 @@ h2{font-size:23px;margin:0}
 .checkout{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:12px}
 .checkout h3{margin:0 0 12px;font-size:18px}
 .checkout label{display:block;font-size:13px;font-weight:700;margin:10px 0;color:#453737}
-.checkout input,.checkout select{display:block;width:100%;margin-top:6px;border:1px solid #e8dcd8;border-radius:11px;background:#fff;padding:12px;font:inherit;font-weight:400;min-height:44px}
+.checkout input,.checkout select,.checkout textarea{display:block;width:100%;margin-top:6px;border:1px solid #e8dcd8;border-radius:11px;background:#fff;padding:12px;font:inherit;font-weight:400;min-height:44px}.checkout textarea{resize:vertical;min-height:82px}
 .submit-order{width:100%;border:0;border-radius:12px;background:var(--red);color:white;padding:14px;font-weight:800;margin-top:10px}
 .submit-order:disabled{opacity:.6;cursor:wait}.order-message{font-size:13px;line-height:1.5;margin:10px 0 0;color:var(--red)}
 .admin-entry{display:block;margin:14px auto 0;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700}
@@ -159,6 +159,8 @@ h2{font-size:23px;margin:0}
       <label>Телефон<input id="customerPhone" type="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__" required></label>
       <label>Получение заказа<select id="deliveryType"><option value="delivery">Доставка</option><option value="pickup">Самовывоз</option></select></label>
       <label id="addressLabel">Адрес доставки<input id="customerAddress" type="text" autocomplete="street-address" placeholder="Улица, дом, квартира"></label>
+      <label>Количество приборов (палочки, вилки) <input id="cutleryCount" type="number" min="0" max="30" step="1" value="0" inputmode="numeric"></label>
+      <label>Комментарий к заказу <textarea id="customerComment" rows="3" maxlength="500" placeholder="Например: не звонить в домофон, соус отдельно…"></textarea></label>
       <button id="submitOrder" class="submit-order" type="button">Оформить заказ</button>
       <p id="orderMessage" class="order-message" role="status" aria-live="polite"></p>
     </div>
@@ -266,6 +268,9 @@ $("submitOrder").addEventListener("click",async()=>{
  const phone=$("customerPhone").value.trim();
  const deliveryType=$("deliveryType").value;
  const address=$("customerAddress").value.trim();
+ const cutleryRaw=$("cutleryCount").value;
+ const cutleryCount=Math.max(0,Math.min(30,Number.parseInt(cutleryRaw||"0",10)||0));
+ const customerComment=$("customerComment").value.trim();
  if(!cart.length){message.textContent="Сначала добавьте блюда в корзину.";return;}
  if(!customerName||!phone||(deliveryType==="delivery"&&!address)){message.textContent="Заполните имя, телефон и адрес доставки.";return;}
  const items=cart.map(x=>({name:x.name,qty:x.qty,price:x.price,weight:x.weight||""}));
@@ -274,12 +279,13 @@ $("submitOrder").addEventListener("click",async()=>{
  try{
   const {error}=await supabaseClient.from("orders").insert({
    customer_name:customerName,phone,address:deliveryType==="delivery"?address:null,
-   delivery_type:deliveryType,items,total
+   delivery_type:deliveryType,items,total,
+   customer_comment:customerComment,cutlery_count:cutleryCount
   });
   if(error)throw error;
   cart=[];renderCart();
   message.textContent="Заказ отправлен и сохранён. Мы свяжемся с вами по телефону.";
-  $("customerName").value="";$("customerPhone").value="";$("customerAddress").value="";
+  $("customerName").value="";$("customerPhone").value="";$("customerAddress").value="";$("customerComment").value="";$("cutleryCount").value="0";
  }catch(error){
   console.error(error);message.textContent="Не удалось отправить заказ. Проверьте подключение и попробуйте ещё раз.";
  }finally{button.disabled=false;button.textContent="Оформить заказ";}
@@ -364,7 +370,7 @@ async function loadOrders({silent=false}={}){
  isLoadingOrders=true;
  const list=$("ordersList");
  if(!silent) list.innerHTML='<div class="admin-card">Загружаем заказы…</div>';
- const {data,error}=await supabaseClient.from("orders").select("id,customer_name,phone,address,delivery_type,items,total,status,created_at").order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("orders").select("id,customer_name,phone,address,delivery_type,items,total,status,created_at,customer_comment,cutlery_count").order("created_at",{ascending:false});
  isLoadingOrders=false;
  if(error){if(!silent)list.innerHTML='<div class="admin-card">Не удалось загрузить заказы. Проверьте права администратора.</div>';return;}
  const ids=new Set((data||[]).map(o=>String(o.id)));
@@ -378,7 +384,7 @@ async function loadOrders({silent=false}={}){
   const items=Array.isArray(o.items)?o.items.map(i=>`${i.name} × ${i.qty} — ${i.price*i.qty} ₽`).join("\n"):"";
   const date=new Date(o.created_at).toLocaleString("ru-RU");
   const options=adminStatuses.map(st=>`<option value="${st}" ${st===o.status?"selected":""}>${st}</option>`).join("");
-  return `<article class="admin-card"><h3>Заказ №${o.id} · ${o.total} ₽</h3><div class="order-meta">${date}<br>Клиент: ${escapeHtml(o.customer_name)}<br>Телефон: ${escapeHtml(o.phone)}<br>${o.delivery_type==="delivery"?"Доставка: "+escapeHtml(o.address||""):"Самовывоз"}</div><div class="order-items">${escapeHtml(items)}</div><label>Статус<select data-status-id="${o.id}">${options}</select></label><div class="admin-actions"><button type="button" data-save-status="${o.id}">Сохранить статус</button></div></article>`;
+  return `<article class="admin-card"><h3>Заказ №${o.id} · ${o.total} ₽</h3><div class="order-meta">${date}<br>Клиент: ${escapeHtml(o.customer_name)}<br>Телефон: ${escapeHtml(o.phone)}<br>${o.delivery_type==="delivery"?"Доставка: "+escapeHtml(o.address||""):"Самовывоз"}<br>Приборы: ${Number(o.cutlery_count||0)}<br>Комментарий: ${escapeHtml(o.customer_comment||"—")}</div><div class="order-items">${escapeHtml(items)}</div><label>Статус<select data-status-id="${o.id}">${options}</select></label><div class="admin-actions"><button type="button" data-save-status="${o.id}">Сохранить статус</button></div></article>`;
  }).join("");
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
